@@ -33,6 +33,7 @@ import { createCrossTab } from "./hooks/use-cross-tab";
 import { createKeySounds } from "./hooks/use-key-sounds";
 import { createKeyboardLayout } from "./hooks/use-keyboard-layout";
 import { createKeymap } from "./hooks/use-keymap";
+import { createLetterSpeech } from "./hooks/use-letter-speech";
 import { createPressedKeys } from "./hooks/use-pressed-keys";
 import { createSessionBootstrap } from "./hooks/use-session-bootstrap";
 import { createSessionHandlers } from "./hooks/use-session-handlers";
@@ -120,6 +121,10 @@ export function App(props: AppProps = {}): JSX.Element {
 
   /** True iff the named route is currently active. */
   const is = (name: RouteName): boolean => router.route().name === name;
+
+  /** True while keystrokes are practice typing rather than page navigation. */
+  const isTyping = (): boolean => is("practice") && !runCrashed();
+  const letterSpeech = createLetterSpeech(keyBus, { isTyping, volume: keySounds.volume });
 
   // Stale-other-tab is owned by the BroadcastChannel hook; surface it as the
   // saveBanner so App's "show one save banner at a time" rule still applies.
@@ -292,7 +297,7 @@ export function App(props: AppProps = {}): JSX.Element {
       },
     },
     enabled: {
-      isEnabled: () => is("practice") && !runCrashed(),
+      isEnabled: isTyping,
       shouldConfirm: () => is("results"),
     },
   });
@@ -389,6 +394,11 @@ export function App(props: AppProps = {}): JSX.Element {
                 onKeySoundPackChange={keySounds.setPackName}
                 keySoundVolume={keySounds.volume()}
                 onKeySoundVolumeChange={keySounds.setVolume}
+                letterSpeech={letterSpeech.enabled()}
+                onLetterSpeechChange={letterSpeech.setEnabled}
+                speechVoices={letterSpeech.voices()}
+                speechVoice={letterSpeech.voice()?.voiceURI}
+                onSpeechVoiceChange={letterSpeech.setVoice}
                 showWhitespace={showWhitespace.visible()}
                 onShowWhitespaceChange={showWhitespace.setVisible}
                 onSave={applySettings}

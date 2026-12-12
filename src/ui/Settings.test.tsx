@@ -44,6 +44,11 @@ describe("Settings", () => {
       onKeySoundPackChange?: (name: string) => void;
       keySoundVolume?: number;
       onKeySoundVolumeChange?: (v: number) => void;
+      letterSpeech?: boolean;
+      onLetterSpeechChange?: (next: boolean) => void;
+      speechVoices?: SpeechSynthesisVoice[];
+      speechVoice?: string;
+      onSpeechVoiceChange?: (uri: string) => void;
       showWhitespace?: boolean;
       onShowWhitespaceChange?: (next: boolean) => void;
       onSave?: (s: ProfileSettings) => void;
@@ -68,6 +73,11 @@ describe("Settings", () => {
           onKeySoundPackChange={props.onKeySoundPackChange ?? (() => {})}
           keySoundVolume={props.keySoundVolume ?? 0.5}
           onKeySoundVolumeChange={props.onKeySoundVolumeChange ?? (() => {})}
+          letterSpeech={props.letterSpeech ?? true}
+          onLetterSpeechChange={props.onLetterSpeechChange ?? (() => {})}
+          speechVoices={props.speechVoices ?? []}
+          speechVoice={props.speechVoice}
+          onSpeechVoiceChange={props.onSpeechVoiceChange ?? (() => {})}
           showWhitespace={props.showWhitespace ?? true}
           onShowWhitespaceChange={props.onShowWhitespaceChange ?? (() => {})}
           onSave={props.onSave ?? (() => {})}
@@ -228,6 +238,37 @@ describe("Settings", () => {
     slider!.value = "0.8";
     slider!.dispatchEvent(new Event("input", { bubbles: true }));
     expect(onKeySoundVolumeChange).toHaveBeenCalledWith(0.8);
+  });
+
+  it("letter speech checkbox shows the preference and applies immediately", () => {
+    const onLetterSpeechChange = vi.fn();
+    const host = mount({ letterSpeech: true, onLetterSpeechChange });
+    clickButton(host, "sound");
+    const checkbox = host.querySelector<HTMLInputElement>("#letter-speech");
+    expect(checkbox?.checked).toBe(true);
+    checkbox!.click();
+    expect(onLetterSpeechChange).toHaveBeenCalledWith(false);
+  });
+
+  it("voice picker shows the voice in use and reports a new choice", () => {
+    const onSpeechVoiceChange = vi.fn();
+    const speechVoices = [
+      { name: "Karen", lang: "en-AU", voiceURI: "karen" },
+      { name: "Samantha", lang: "en-US", voiceURI: "sam" },
+    ] as SpeechSynthesisVoice[];
+    const host = mount({ speechVoices, speechVoice: "sam", onSpeechVoiceChange });
+    clickButton(host, "sound");
+    const select = host.querySelector<HTMLSelectElement>("#speech-voice")!;
+    expect(select.value).toBe("sam");
+    select.value = "karen";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(onSpeechVoiceChange).toHaveBeenCalledWith("karen");
+  });
+
+  it("hides the voice picker when speech is off or there are no voices", () => {
+    const host = mount({ speechVoices: [] });
+    clickButton(host, "sound");
+    expect(host.querySelector("#speech-voice")).toBeNull();
   });
 
   it("displays the current volume as a percentage", () => {

@@ -1,5 +1,5 @@
 import type { JSX } from "solid-js";
-import { createSignal, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { UI_BOUNDS } from "../engine/bounds";
 import type { Mode, PassageLength, ProfileSettings, TestMode } from "../engine/session";
 import { KEY_SOUND_PACKS } from "../io";
@@ -76,6 +76,14 @@ export interface SettingsProps {
   /** Master volume 0..1. Applies immediately. */
   keySoundVolume: number;
   onKeySoundVolumeChange: (value: number) => void;
+  /** Whether each key's name is spoken as it is pressed. */
+  letterSpeech: boolean;
+  onLetterSpeechChange: (next: boolean) => void;
+  /** Voices on offer. The picker is hidden while empty (none, or still loading). */
+  speechVoices: readonly SpeechSynthesisVoice[];
+  /** `voiceURI` of the voice in use; undefined = the browser's own choice. */
+  speechVoice: string | undefined;
+  onSpeechVoiceChange: (voiceURI: string) => void;
   /** Whether the typing area renders faint markers for invisible chars. */
   showWhitespace: boolean;
   onShowWhitespaceChange: (next: boolean) => void;
@@ -96,7 +104,7 @@ export interface SettingsProps {
  * Settings screen. Three sections per the design system:
  *   1. Practice — adaptive vs benchmark, target WPM, words per run, stop-on-error
  *   2. Appearance — theme, keyboard layout, keymap
- *   3. Sound — sound pack, volume
+ *   3. Sound — sound pack, volume, spoken keys, voice
  *   4. Data — export, reset
  *
  * Every control applies immediately — no save / cancel cycle. Theme,
@@ -505,6 +513,50 @@ export function Settings(props: SettingsProps): JSX.Element {
                 />
                 <p class="field__hint">{Math.round(props.keySoundVolume * 100)}%</p>
               </div>
+
+              <div class="field">
+                <label class="field__checkbox">
+                  <input
+                    id="letter-speech"
+                    type="checkbox"
+                    checked={props.letterSpeech}
+                    onChange={(event) => props.onLetterSpeechChange(event.currentTarget.checked)}
+                  />
+                  <span>say each key as you type it</span>
+                </label>
+              </div>
+
+              <Show when={props.letterSpeech && props.speechVoices.length > 0}>
+                <div class="field">
+                  <label class="field__label" for="speech-voice">
+                    voice
+                  </label>
+                  <div class="select">
+                    <select
+                      id="speech-voice"
+                      class="select__native"
+                      onChange={(event) => props.onSpeechVoiceChange(event.currentTarget.value)}
+                    >
+                      <Show when={props.speechVoice === undefined}>
+                        <option value="" selected disabled>
+                          browser default
+                        </option>
+                      </Show>
+                      <For each={props.speechVoices}>
+                        {(v) => (
+                          <option value={v.voiceURI} selected={v.voiceURI === props.speechVoice}>
+                            {v.name} · {v.lang}
+                          </option>
+                        )}
+                      </For>
+                    </select>
+                    <span class="select__icon" aria-hidden="true">
+                      ▾
+                    </span>
+                  </div>
+                  <p class="field__hint">picking a voice plays a sample.</p>
+                </div>
+              </Show>
             </section>
           </Show>
 

@@ -46,6 +46,14 @@ export type {
 export { createKeyEventBus } from "./key-event-bus";
 export type { KeySoundsOptions, KeySoundsPlayer } from "./key-sounds";
 export { attachKeySounds, categorizeKey, panForCode } from "./key-sounds";
+export type { LetterSpeechHandle, LetterSpeechOptions } from "./letter-speech";
+export {
+  attachLetterSpeech,
+  englishVoices,
+  onVoicesChanged,
+  resolveVoice,
+  speak,
+} from "./letter-speech";
 export type { LoadResult, ProfileStore } from "./persistence";
 export {
   clearSavedMarker,
